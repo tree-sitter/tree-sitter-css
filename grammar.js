@@ -335,6 +335,7 @@ export default grammar({
     _query: $ => choice(
       alias($.identifier, $.keyword_query),
       $.feature_query,
+      $.range_query,
       $.binary_query,
       $.unary_query,
       $.selector_query,
@@ -348,6 +349,46 @@ export default grammar({
       ':',
       repeat1($._value),
       ')',
+    ),
+
+    // Media Queries Level 4 range syntax, e.g. `(width >= 600px)`,
+    // `(600px <= width)`, `(400px < width < 800px)`
+    range_query: $ => seq(
+      '(',
+      choice(
+        seq(
+          alias($.identifier, $.feature_name),
+          choice('<', '<=', '>', '>=', '='),
+          $._range_value,
+        ),
+        seq($._range_value, '=', alias($.identifier, $.feature_name)),
+        seq(
+          $._range_value,
+          choice('<', '<='),
+          alias($.identifier, $.feature_name),
+          optional(seq(choice('<', '<='), $._range_value)),
+        ),
+        seq(
+          $._range_value,
+          choice('>', '>='),
+          alias($.identifier, $.feature_name),
+          optional(seq(choice('>', '>='), $._range_value)),
+        ),
+      ),
+      ')',
+    ),
+
+    _range_value: $ => choice(
+      $.integer_value,
+      $.float_value,
+      alias($._ratio, $.binary_expression),
+      $.call_expression,
+    ),
+
+    _ratio: $ => seq(
+      choice($.integer_value, $.float_value),
+      '/',
+      choice($.integer_value, $.float_value),
     ),
 
     parenthesized_query: $ => seq(
