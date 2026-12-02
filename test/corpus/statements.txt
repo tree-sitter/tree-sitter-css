@@ -108,6 +108,59 @@ Media statements
         (block)))))
 
 ==============================
+Media statements with ranges
+==============================
+
+@media (width >= 600px) {}
+@media (600px <= width) {}
+@media (400px < width <= 800px) {}
+@media (1000px > width > 400px) {}
+@media (aspect-ratio = 16/9) {}
+@media (aspect-ratio > 1.5/1) {}
+@media (width < calc(100px + 2em)) {}
+@media screen and (width > 400px) and (orientation: landscape) {}
+@media not (width < 400px) {}
+
+---
+
+(stylesheet
+  (media_statement
+    (range_query (feature_name) (integer_value (unit)))
+    (block))
+  (media_statement
+    (range_query (integer_value (unit)) (feature_name))
+    (block))
+  (media_statement
+    (range_query (integer_value (unit)) (feature_name) (integer_value (unit)))
+    (block))
+  (media_statement
+    (range_query (integer_value (unit)) (feature_name) (integer_value (unit)))
+    (block))
+  (media_statement
+    (range_query (feature_name) (binary_expression (integer_value) (integer_value)))
+    (block))
+  (media_statement
+    (range_query (feature_name) (binary_expression (float_value) (integer_value)))
+    (block))
+  (media_statement
+    (range_query
+      (feature_name)
+      (call_expression
+        (function_name)
+        (arguments (binary_expression (integer_value (unit)) (integer_value (unit))))))
+    (block))
+  (media_statement
+    (binary_query
+      (binary_query
+        (keyword_query)
+        (range_query (feature_name) (integer_value (unit))))
+      (feature_query (feature_name) (plain_value)))
+    (block))
+  (media_statement
+    (unary_query (range_query (feature_name) (integer_value (unit))))
+    (block)))
+
+==============================
 Supports statements
 ==============================
 
@@ -185,6 +238,100 @@ Scope statements
       (rule_set (selectors (tag_name))
         (block
           (declaration (property_name) (integer_value (unit)) (plain_value) (plain_value)))))))
+
+==============================
+Container statements
+==============================
+
+@container (min-width: 400px) {
+  .inner { display: flex; }
+}
+@container card (min-width: 700px) {
+  .inner { display: grid; }
+}
+@container style(--theme: dark) {
+  .inner { color: white; }
+}
+@container sidebar style(--my-property: dark) {
+  .inner { background: black; }
+}
+@container (min-width: 400px) and style(--responsive: true) {
+  .inner { flex-wrap: wrap; }
+}
+@container not style(--theme: dark) {
+  .inner { color: black; }
+}
+@container style(--theme) {
+  .inner { color: red; }
+}
+
+---
+
+(stylesheet
+  (container_statement
+    (feature_query (feature_name) (integer_value (unit)))
+    (block
+      (rule_set (selectors (class_selector (class_name (identifier))))
+        (block (declaration (property_name) (plain_value))))))
+  (container_statement
+    (container_name)
+    (feature_query (feature_name) (integer_value (unit)))
+    (block
+      (rule_set (selectors (class_selector (class_name (identifier))))
+        (block (declaration (property_name) (plain_value))))))
+  (container_statement
+    (style_query (feature_name) (plain_value))
+    (block
+      (rule_set (selectors (class_selector (class_name (identifier))))
+        (block (declaration (property_name) (plain_value))))))
+  (container_statement
+    (container_name)
+    (style_query (feature_name) (plain_value))
+    (block
+      (rule_set (selectors (class_selector (class_name (identifier))))
+        (block (declaration (property_name) (plain_value))))))
+  (container_statement
+    (binary_query
+      (feature_query (feature_name) (integer_value (unit)))
+      (style_query (feature_name) (plain_value)))
+    (block
+      (rule_set (selectors (class_selector (class_name (identifier))))
+        (block (declaration (property_name) (plain_value))))))
+  (container_statement
+    (unary_query
+      (style_query (feature_name) (plain_value)))
+    (block
+      (rule_set (selectors (class_selector (class_name (identifier))))
+        (block (declaration (property_name) (plain_value))))))
+  (container_statement
+    (style_query (keyword_query))
+    (block
+      (rule_set (selectors (class_selector (class_name (identifier))))
+        (block (declaration (property_name) (plain_value)))))))
+
+==============================
+Container statements with ranges
+==============================
+
+@container (width > 400px) {}
+@container card (400px <= inline-size <= 800px) {}
+@container style(--x: 1) and (height < 10em) {}
+
+---
+
+(stylesheet
+  (container_statement
+    (range_query (feature_name) (integer_value (unit)))
+    (block))
+  (container_statement
+    (container_name)
+    (range_query (integer_value (unit)) (feature_name) (integer_value (unit)))
+    (block))
+  (container_statement
+    (binary_query
+      (style_query (feature_name) (integer_value))
+      (range_query (feature_name) (integer_value (unit))))
+    (block)))
 
 ==============================
 Other at-statements
