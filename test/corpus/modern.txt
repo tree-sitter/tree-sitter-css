@@ -491,6 +491,31 @@ Unicode class
         (integer_value)))))
 
 =============================================
+Unicode value
+=============================================
+
+a { b: 한글; }
+a { b: abc; }
+
+---
+
+(stylesheet
+  (rule_set
+    (selectors
+      (tag_name))
+    (block
+      (declaration
+        (property_name)
+        (plain_value))))
+  (rule_set
+    (selectors
+      (tag_name))
+    (block
+      (declaration
+        (property_name)
+        (plain_value)))))
+
+=============================================
 String newline escape
 =============================================
 
