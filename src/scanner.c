@@ -20,6 +20,52 @@ unsigned tree_sitter_css_external_scanner_serialize(void *payload, char *buffer)
 
 void tree_sitter_css_external_scanner_deserialize(void *payload, const char *buffer, unsigned length) {}
 
+// A colon can introduce a nested selector or a declaration. Ignore braces in
+// strings and comments when looking ahead for the start of a nested block.
+static bool scan_for_block_start(TSLexer *lexer) {
+    int32_t quote = 0;
+    bool in_comment = false;
+
+    while (!lexer->eof(lexer)) {
+        int32_t ch = lexer->lookahead;
+        if (!quote && !in_comment) {
+            if (ch == '{') {
+                return true;
+            }
+            if (ch == ';' || ch == '}') {
+                return false;
+            }
+        }
+        advance(lexer);
+
+        if (quote) {
+            if (ch == quote || ch == '\n' || ch == '\r' || ch == '\f') {
+                quote = 0;
+            } else if (ch == '\\' && !lexer->eof(lexer)) {
+                if (lexer->lookahead == '\r') {
+                    advance(lexer);
+                    if (lexer->lookahead != '\n') {
+                        continue;
+                    }
+                }
+                advance(lexer);
+            }
+        } else if (in_comment) {
+            if (ch == '*' && lexer->lookahead == '/') {
+                advance(lexer);
+                in_comment = false;
+            }
+        } else if (ch == '\'' || ch == '"') {
+            quote = ch;
+        } else if (ch == '/' && lexer->lookahead == '*') {
+            advance(lexer);
+            in_comment = true;
+        }
+    }
+
+    return false;
+}
+
 bool tree_sitter_css_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
     if (valid_symbols[ERROR_RECOVERY]) {
         return false;
@@ -44,15 +90,7 @@ bool tree_sitter_css_external_scanner_scan(void *payload, TSLexer *lexer, const 
             if (iswspace(lexer->lookahead)) {
                 return false;
             }
-            for (;;) {
-                if (lexer->lookahead == ';' || lexer->lookahead == '}' || lexer->eof(lexer)) {
-                    return false;
-                }
-                if (lexer->lookahead == '{') {
-                    return true;
-                }
-                advance(lexer);
-            }
+            return scan_for_block_start(lexer);
         }
     }
 
@@ -68,31 +106,8 @@ bool tree_sitter_css_external_scanner_scan(void *payload, TSLexer *lexer, const 
             lexer->mark_end(lexer);
             lexer->result_symbol = PSEUDO_CLASS_SELECTOR_COLON;
 
-            // We need a `{` to be a pseudo class selector, a `;` indicates a property.
-            // This does not apply if we're in a comment, however.
-            bool in_comment = false;
-            while (lexer->lookahead != ';' && lexer->lookahead != '}' && !lexer->eof(lexer)) {
-                advance(lexer);
-                if (lexer->lookahead == '{' && !in_comment) {
-                    return true;
-                }
-                if (lexer->lookahead == '/' && !in_comment) {
-                    advance(lexer);
-                    if (lexer->lookahead == '*') {
-                        in_comment = true;
-                    }
-                } else if (lexer->lookahead == '*' && in_comment) {
-                    advance(lexer);
-                    if (lexer->lookahead == '/') {
-                        in_comment = false;
-                    }
-                }
-            }
-
-            // If we're at eof, and we happened to *not* find an opening brace to indicate we have a pseudo class
-            // selector, we should *still* return one at EOF. This will improve error recovery, and the malformed code
-            // can be parsed as an erroneous pseudo-class selector, rather than an erroneous property.
-            return lexer->eof(lexer);
+            // Preserve a pseudo-class token at EOF for error recovery.
+            return scan_for_block_start(lexer) || lexer->eof(lexer);
         }
     }
 

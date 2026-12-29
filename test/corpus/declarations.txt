@@ -366,3 +366,48 @@ Comments in declarations
         (property_name)
         (comment)
         (plain_value)))))
+
+============================
+Braces in quoted values
+============================
+
+.a { content: "{"; }
+.b { content: '\'{"'; }
+.c:hover { color: red; }
+
+---
+
+(stylesheet
+  (rule_set
+    (selectors
+      (class_selector
+        (class_name
+          (identifier))))
+    (block
+      (declaration
+        (property_name)
+        (string_value
+          (string_content)))))
+  (rule_set
+    (selectors
+      (class_selector
+        (class_name
+          (identifier))))
+    (block
+      (declaration
+        (property_name)
+        (string_value
+          (escape_sequence)
+          (string_content)))))
+  (rule_set
+    (selectors
+      (pseudo_class_selector
+        (class_selector
+          (class_name
+            (identifier)))
+        (class_name
+          (identifier))))
+    (block
+      (declaration
+        (property_name)
+        (plain_value)))))
